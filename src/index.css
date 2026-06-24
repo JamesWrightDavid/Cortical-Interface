@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: #050508;
+  color: #e5e7eb;
+  font-family: Inter, system-ui, sans-serif;
+  overflow: hidden;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Scrollbars — minimal dark style */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+/* Neon text glow utilities */
+.glow-cyan    { text-shadow: 0 0 8px #00f7ff, 0 0 20px #00f7ff66; }
+.glow-green   { text-shadow: 0 0 8px #c0ff00, 0 0 20px #c0ff0066; }
+.glow-magenta { text-shadow: 0 0 8px #ff00f7, 0 0 20px #ff00f766; }
+.glow-amber   { text-shadow: 0 0 8px #ff9900, 0 0 20px #ff990066; }
+
+/* Panel glassmorphism */
+.panel {
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 247, 255, 0.12);
+  border-radius: 8px;
+}
+
+/* Neon bar glow (applied via style, not class, for dynamic color) */
+.neon-bar {
+  transition: height 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 2px 2px 0 0;
+}
