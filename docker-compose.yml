@@ -1,0 +1,16 @@
+services:
+  cortical-interface:
+    build: .
+    restart: unless-stopped
+    networks:
+      - dokploy-network
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.cortical-interface.rule=Host(`cortical.pineshouse.co.uk`)
+      - traefik.http.routers.cortical-interface.entrypoints=websecure
+      - traefik.http.routers.cortical-interface.tls=true
+      - traefik.http.services.cortical-interface.loadbalancer.server.port=80
+
+networks:
+  dokploy-network:
+    external: true
