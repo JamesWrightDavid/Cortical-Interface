@@ -1,0 +1,32 @@
+name: Deploy to Dokploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Tailscale
+        run: |
+          curl -fsSL https://tailscale.com/install.sh | sudo sh
+          sudo tailscaled --tun=userspace-networking --state=mem: &
+          sleep 3
+          sudo tailscale up --authkey="${{ secrets.TS_CI_AUTHKEY }}" \
+            --accept-routes --hostname=cortical-deploy --ephemeral
+          sleep 3
+
+      - name: Redeploy on Dokploy
+        env:
+          COMPOSE_ID: ${{ secrets.CORTICAL_COMPOSE_ID }}
+        run: |
+          if [ -z "$COMPOSE_ID" ]; then
+            echo "CORTICAL_COMPOSE_ID not set — run bootstrap-dokploy workflow first, then set pulumi config and run pulumi up"
+            exit 0
+          fi
+          curl -sf -X POST "http://100.68.44.0:3000/api/compose.redeploy" \
+            -H "x-api-key: ${{ secrets.DOKPLOY_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            -d "{\"composeId\":\"$COMPOSE_ID\"}"
+          echo "Redeploy triggered for compose $COMPOSE_ID"

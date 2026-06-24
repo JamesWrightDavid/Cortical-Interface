@@ -1,0 +1,65 @@
+name: Bootstrap Dokploy stack
+
+on:
+  workflow_dispatch:
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Tailscale
+        run: |
+          curl -fsSL https://tailscale.com/install.sh | sudo sh
+          sudo tailscaled --tun=userspace-networking --state=mem: &
+          sleep 3
+          sudo tailscale up --authkey="${{ secrets.TS_CI_AUTHKEY }}" \
+            --accept-routes --hostname=cortical-bootstrap --ephemeral
+          sleep 3
+
+      - name: Create Dokploy project + compose stack
+        run: |
+          set -euo pipefail
+          DOKPLOY="http://100.68.44.0:3000"
+
+          EXISTING_PROJECT=$(curl -sf "$DOKPLOY/api/project.all" \
+            -H "x-api-key: ${{ secrets.DOKPLOY_TOKEN }}" \
+            | jq -r '[.[] | select(.name=="cortical-interface")] | .[0].projectId // empty')
+
+          if [ -n "$EXISTING_PROJECT" ]; then
+            PROJECT_ID="$EXISTING_PROJECT"
+            echo "Using existing project: $PROJECT_ID"
+          else
+            PROJECT_ID=$(curl -sf -X POST "$DOKPLOY/api/project.create" \
+              -H "x-api-key: ${{ secrets.DOKPLOY_TOKEN }}" \
+              -H "Content-Type: application/json" \
+              -d '{"name":"cortical-interface","description":"Westworld brain diagnostic terminal"}' \
+              | jq -r '.projectId')
+            echo "Created project: $PROJECT_ID"
+          fi
+
+          EXISTING_COMPOSE=$(curl -sf "$DOKPLOY/api/compose.all" \
+            -H "x-api-key: ${{ secrets.DOKPLOY_TOKEN }}" \
+            | jq -r '[.[] | select(.name=="cortical-interface")] | .[0].composeId // empty')
+
+          if [ -n "$EXISTING_COMPOSE" ]; then
+            COMPOSE_ID="$EXISTING_COMPOSE"
+            echo "Using existing compose: $COMPOSE_ID"
+          else
+            COMPOSE_ID=$(curl -sf -X POST "$DOKPLOY/api/compose.create" \
+              -H "x-api-key: ${{ secrets.DOKPLOY_TOKEN }}" \
+              -H "Content-Type: application/json" \
+              -d "{\"name\":\"cortical-interface\",\"projectId\":\"$PROJECT_ID\",\"sourceType\":\"github\",\"githubRepository\":\"JamesWrightDavid/Cortical-Interface\",\"branch\":\"main\"}" \
+              | jq -r '.composeId')
+            echo "Created compose: $COMPOSE_ID"
+          fi
+
+          curl -sf -X POST "$DOKPLOY/api/compose.redeploy" \
+            -H "x-api-key: ${{ secrets.DOKPLOY_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            -d "{\"composeId\":\"$COMPOSE_ID\"}"
+
+          echo ""
+          echo "Compose ID: $COMPOSE_ID"
+          echo ""
+          echo "Next: set this in pineshouse-infra Pulumi config and run pulumi up:"
+          echo "  pulumi config set pineshouse:corticalComposeId $COMPOSE_ID"
